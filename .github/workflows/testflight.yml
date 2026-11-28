@@ -76,10 +76,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: python scripts/ci/testflight_api.py check
 
-      # 署名なし(CODE_SIGNING_ALLOWED=NO)だと、App Group などの権限(entitlements)が
-      # アプリに埋め込まれず、書き出しの署名でも引き継がれません。ad-hoc 署名(-)で権限だけ埋め込み、
-      # 本署名は書き出し(exportArchive)で行います。
-      - name: Archive (ad-hoc signed, entitlements embedded)
+      - name: Archive (unsigned)
         run: |
           xcodebuild archive -project azooKey.xcodeproj \
                      -scheme MainApp \
@@ -88,12 +85,17 @@ jobs:
                      -archivePath build/app.xcarchive \
                      -derivedDataPath build/DerivedData \
                      CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-                     CODE_SIGN_STYLE=Manual \
-                     CODE_SIGN_IDENTITY="-" \
-                     CODE_SIGNING_REQUIRED=NO \
-                     CODE_SIGNING_ALLOWED=YES \
-                     PROVISIONING_PROFILE_SPECIFIER="" \
-                     DEVELOPMENT_TEAM=""
+                     CODE_SIGNING_ALLOWED=NO
+
+      # 署名なしのアーカイブには App Group などの権限(entitlements)が入らず、書き出しの署名でも
+      # 引き継がれません(アプリが起動時にクラッシュする)。ad-hoc 署名(-)を codesign で直接付けて、
+      # 権限だけを埋め込みます。本署名は書き出し(exportArchive)で行います。
+      # 先に拡張(appex)、あとで本体に署名します。
+      - name: Embed entitlements (ad-hoc codesign)
+        run: |
+          APP=$(find build/app.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -n 1)
+          codesign --force --sign - --entitlements Keyboard/Keyboard.entitlements "$APP/PlugIns/Keyboard.appex"
+          codesign --force --sign - --entitlements MainApp/azooKey.entitlements "$APP"
 
       # アップロード前に、アプリと拡張に App Group が入っているか確認します(入っていなければここで止める)。
       - name: Verify App Group entitlement is embedded
