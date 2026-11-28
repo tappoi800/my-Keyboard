@@ -76,7 +76,10 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: python scripts/ci/testflight_api.py check
 
-      - name: Archive (unsigned)
+      # 署名なし(CODE_SIGNING_ALLOWED=NO)だと、App Group などの権限(entitlements)が
+      # アプリに埋め込まれず、書き出しの署名でも引き継がれません。ad-hoc 署名(-)で権限だけ埋め込み、
+      # 本署名は書き出し(exportArchive)で行います。
+      - name: Archive (ad-hoc signed, entitlements embedded)
         run: |
           xcodebuild archive -project azooKey.xcodeproj \
                      -scheme MainApp \
@@ -85,7 +88,24 @@ jobs:
                      -archivePath build/app.xcarchive \
                      -derivedDataPath build/DerivedData \
                      CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-                     CODE_SIGNING_ALLOWED=NO
+                     CODE_SIGN_STYLE=Manual \
+                     CODE_SIGN_IDENTITY="-" \
+                     CODE_SIGNING_REQUIRED=NO \
+                     CODE_SIGNING_ALLOWED=YES \
+                     PROVISIONING_PROFILE_SPECIFIER="" \
+                     DEVELOPMENT_TEAM=""
+
+      # アップロード前に、アプリと拡張に App Group が入っているか確認します(入っていなければここで止める)。
+      - name: Verify App Group entitlement is embedded
+        run: |
+          APP=$(find build/app.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -n 1)
+          for target in "$APP" "$APP/PlugIns/Keyboard.appex"; do
+            if ! codesign -d --entitlements :- "$target" 2>/dev/null | grep -q "group.${BUNDLE_ID}"; then
+              echo "::error::App Group entitlement is missing in $(basename "$target")"
+              exit 1
+            fi
+            echo "OK: App Group entitlement found in $(basename "$target")"
+          done
 
       - name: Create ExportOptions.plist
         env:
