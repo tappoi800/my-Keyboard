@@ -63,9 +63,12 @@ public final class VariableStates: ObservableObject {
         var hasUpsideComponent = false
         public var isCapsLocked = false
         public var isShifted = false
+        /// 日本語ローマ字入力中に Shift で始めた英字入力(確定まで続く)かどうか。
+        public var isAlphabetRun = false
 
         static let isCapsLockedKey = "isCapsLocked"
         public static let isShiftedKey = "isShifted"
+        public static let isAlphabetRunKey = "isAlphabetRun"
         static let hasUpsideComponentKey = "is_screen_expanded"
         static let hasFullAccessKey = "has_full_access"
         // ビルトインのステートとカスタムのステートの両方を適切に扱いたい
@@ -101,6 +104,8 @@ public final class VariableStates: ObservableObject {
                     return self.isCapsLocked
                 } else if key == Self.isShiftedKey {
                     return self.isShifted
+                } else if key == Self.isAlphabetRunKey {
+                    return self.isAlphabetRun
                 } else if key == Self.hasUpsideComponentKey {
                     return self.hasUpsideComponent
                 }
@@ -119,6 +124,8 @@ public final class VariableStates: ObservableObject {
                     } else if key == Self.isCapsLockedKey {
                         self.isShifted = self.isShifted && !newValue
                         self.isCapsLocked = newValue
+                    } else if key == Self.isAlphabetRunKey {
+                        self.isAlphabetRun = newValue
                     } else {
                         custardStates[key] = newValue
                     }
@@ -319,6 +326,8 @@ public final class VariableStates: ObservableObject {
         switch state {
         case .return:
             self.enterKeyState = .return(returnKeyType)
+            // 変換中の文字がなくなった(確定した)ら、Shiftで始めた英字入力は終わる
+            self.boolStates.isAlphabetRun = false
         case .complete:
             self.enterKeyState = .complete
         }

@@ -155,17 +155,33 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         switch action {
         case let .input(text, simpleInsert):
             self.textEditingActionDidBegin(variableStates: variableStates)
-            let input: String
+            var input: String
+            var inputStyle = variableStates.inputStyle
             if (variableStates.boolStates.isCapsLocked || variableStates.boolStates.isShifted) && [.en_US, .el_GR].contains(variableStates.keyboardLanguage) {
                 input = text.uppercased()
             } else {
                 input = text
             }
+            // 日本語ローマ字入力中のShift: 英字を直接入力する(確定まで続く)
+            if variableStates.keyboardLanguage == .ja_JP && variableStates.inputStyle == .roman2kana {
+                if variableStates.boolStates.isAlphabetRun, case .return = self.inputManager.getEnterKeyState() {
+                    // 変換中の文字がなくなっていたら、英字入力は終わっている
+                    variableStates.boolStates[VariableStates.BoolStates.isAlphabetRunKey] = false
+                }
+                let isASCIILetter = text.count == 1 && text.first.map { $0.isASCII && $0.isLetter } == true
+                if variableStates.boolStates.isShifted && isASCIILetter {
+                    input = text.uppercased()
+                    inputStyle = .direct
+                    variableStates.boolStates[VariableStates.BoolStates.isAlphabetRunKey] = true
+                } else if variableStates.boolStates.isAlphabetRun {
+                    inputStyle = .direct
+                }
+            }
 
             if let candidate = variableStates.resultModel.getSelectedCandidate() {
                 if let candidate = candidate as? Candidate,
                    requireSetResult,
-                   self.inputManager.completeAndStartNewComposition(candidate: candidate, with: input, simpleInsert: simpleInsert, inputStyle: variableStates.inputStyle) {
+                   self.inputManager.completeAndStartNewComposition(candidate: candidate, with: input, simpleInsert: simpleInsert, inputStyle: inputStyle) {
                     self.registerActions(candidate.actions.map(\.action), variableStates: variableStates)
                     let (left, center, right) = self.inputManager.getSurroundingText()
                     let target = variableStates.tabManager.existentialTab().replacementTarget
@@ -175,10 +191,10 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                     variableStates.setEnterKeyState(self.inputManager.getEnterKeyState())
                 } else {
                     self.notifyComplete(candidate, variableStates: variableStates)
-                    self.inputManager.input(text: input, requireSetResult: requireSetResult, simpleInsert: simpleInsert, inputStyle: variableStates.inputStyle)
+                    self.inputManager.input(text: input, requireSetResult: requireSetResult, simpleInsert: simpleInsert, inputStyle: inputStyle)
                 }
             } else {
-                self.inputManager.input(text: input, requireSetResult: requireSetResult, simpleInsert: simpleInsert, inputStyle: variableStates.inputStyle)
+                self.inputManager.input(text: input, requireSetResult: requireSetResult, simpleInsert: simpleInsert, inputStyle: inputStyle)
             }
             self.shiftStateOff(variableStates: variableStates)
         case let .insertMainDisplay(text):
