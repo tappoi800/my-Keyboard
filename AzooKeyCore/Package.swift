@@ -67,7 +67,7 @@ let package = Package(
                 "SwiftUIUtils",
                 .product(name: "SwiftUtils", package: "AzooKeyKanaKanjiConverter"),
             ],
-            resources: [],
+            resources: [.copy("Fonts")],
             swiftSettings: swiftSettings
         ),
         .target(

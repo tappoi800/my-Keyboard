@@ -35,6 +35,10 @@ struct KeyboardPreviewHarness: View {
         theme.specialKeyFillColor = .color(Color(white: 1, opacity: 0.001))
         theme.pushedKeyFillColor = .color(Color(white: 1, opacity: 0.2))
         theme.borderWidth = 0
+        let weight = UserDefaults.standard.integer(forKey: "keyboardPreviewWeight")
+        if weight > 0, let value = ThemeFontWeight(rawValue: weight) {
+            theme.textFont = value
+        }
         if let raw = UserDefaults.standard.string(forKey: "keyboardPreviewFont"),
            let design = ThemeFontDesign(rawValue: raw) {
             theme.keyFontDesign = design
