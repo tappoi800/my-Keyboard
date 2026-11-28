@@ -142,7 +142,7 @@ jobs:
             xcrun simctl io "$UDID" screenshot "build/launch-report/preview-${tab}.png"
           done
           # 書体の違いを比べるための画像(ひらがなの画面)
-          for variant in "mincho:4" "notoSerif:4" "notoSerif:2"; do
+          for variant in "mincho:4" "notoSerifLight:4" "notoSerifExtraLight:4"; do
             font="${variant%%:*}"
             weight="${variant##*:}"
             xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true

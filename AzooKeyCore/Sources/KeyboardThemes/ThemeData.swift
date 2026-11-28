@@ -131,11 +131,12 @@ public struct ThemeShadowData<ColorData>: Codable, Equatable, Sendable where Col
 
 /// キーの文字の書体。
 /// - `mincho`: ヒラギノ明朝体(iPhoneに入っている書体。英数字も明朝系のセリフ体になる)
-/// - `notoSerif`: Noto Serif JP(アプリに同梱した、細い明朝体。太さの設定が3以下なら ExtraLight、4以上なら Light)
+/// - `notoSerifLight` / `notoSerifExtraLight`: Noto Serif JP(アプリに同梱した、細い明朝体)。太さは書体で決まり、「文字の太さ」の設定は使わない
 /// - `serif`: システムのセリフ体(太さの設定どおり)
 public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
     case mincho
-    case notoSerif
+    case notoSerifLight
+    case notoSerifExtraLight
     case serif
     case standard
     case rounded
@@ -143,7 +144,7 @@ public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
 
     public var design: Font.Design {
         switch self {
-        case .mincho, .notoSerif, .serif:
+        case .mincho, .notoSerifLight, .notoSerifExtraLight, .serif:
             return .serif
         case .standard:
             return .default
@@ -158,8 +159,10 @@ public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
         switch self {
         case .mincho:
             return "ヒラギノ明朝体"
-        case .notoSerif:
+        case .notoSerifLight:
             return "Noto Serif JP(細い明朝体)"
+        case .notoSerifExtraLight:
+            return "Noto Serif JP(さらに細い明朝体)"
         case .serif:
             return "システムのセリフ体"
         case .standard:
@@ -178,13 +181,12 @@ public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
             // 太さがsemibold以上のときだけ、W6(太字)を使う
             let name = weight.rawValue >= ThemeFontWeight.semibold.rawValue ? "HiraMinProN-W6" : "HiraMinProN-W3"
             return .custom(name, fixedSize: size)
-        case .notoSerif:
-            if weight.rawValue >= ThemeFontWeight.semibold.rawValue {
-                return .system(size: size, weight: weight.weight, design: .serif)
-            }
+        case .notoSerifLight:
             NotoSerifFonts.registerIfNeeded()
-            let name = weight.rawValue <= 3 ? "NotoSerifJP-ExtraLight" : "NotoSerifJP-Light"
-            return .custom(name, fixedSize: size)
+            return .custom("NotoSerifJP-Light", fixedSize: size)
+        case .notoSerifExtraLight:
+            NotoSerifFonts.registerIfNeeded()
+            return .custom("NotoSerifJP-ExtraLight", fixedSize: size)
         case .serif, .standard, .rounded, .monospaced:
             return .system(size: size, weight: weight.weight, design: design)
         }
