@@ -17,7 +17,8 @@ public enum KeyLabelType: Sendable, Equatable {
     case image(String)
     case customImage(String)
     case changeKeyboard
-    case selectable(String, String)
+    /// 左右の位置を変えずに、選んでいる方だけを大きく青くして、もう一方を小さく通常の色にする(例: あA)
+    case selectable(left: String, right: String, selectedLeft: Bool)
 }
 
 public struct DirectionalKeyLabel: View {
@@ -76,6 +77,8 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     private let width: CGFloat
     private var textColor: Color?
     private var textSize: Design.Fonts.LabelFontSizeStrategy
+    /// 文字を縦にずらす量(マイナスで上へ)
+    private var verticalOffset: CGFloat = 0
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
     @EnvironmentObject private var variableStates: VariableStates
@@ -105,6 +108,7 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                 // 明朝体は文字幅が広いので、キーの幅に収まらないときは、折り返さずに縮める
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
+                .offset(y: verticalOffset)
                 .allowsHitTesting(false)
 
         case let .symbols(symbols):
@@ -152,17 +156,18 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             (self.action.makeChangeKeyboardButtonView() as ChangeKeyboardButtonView<Extension>)
                 .foregroundStyle(mainKeyColor)
 
-        case let .selectable(primary, secondery):
-            // 選んでいる方を青、もう一方を通常の色で、同じ大きさ・同じ太さで並べる
-            let font = Design.fonts.keyLabelFont(text: primary + secondery, width: width, fontSize: self.textSize, userDecidedSize: keyViewFontSize, theme: theme)
+        case let .selectable(left, right, selectedLeft):
+            // 左右の位置は変えずに、選んでいる方を大きく青く、もう一方を小さく通常の色にする
+            let selectedFont = Design.fonts.keyLabelFont(text: left + right, width: width, fontSize: .large, userDecidedSize: keyViewFontSize, theme: theme)
+            let normalFont = Design.fonts.keyLabelFont(text: left + right, width: width, fontSize: .small, userDecidedSize: keyViewFontSize, theme: theme)
 
-            HStack(spacing: 0) {
-                Text(primary)
-                    .font(font)
-                    .foregroundStyle(Color.keySelectedBlue)
-                Text(secondery)
-                    .font(font)
-                    .foregroundStyle(mainKeyColor)
+            HStack(alignment: .lastTextBaseline, spacing: 1) {
+                Text(left)
+                    .font(selectedLeft ? selectedFont : normalFont)
+                    .foregroundStyle(selectedLeft ? Color.keySelectedBlue : mainKeyColor)
+                Text(right)
+                    .font(selectedLeft ? normalFont : selectedFont)
+                    .foregroundStyle(selectedLeft ? mainKeyColor : Color.keySelectedBlue)
             }
             .lineLimit(1)
             .minimumScaleFactor(0.5)
@@ -172,6 +177,10 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
 
     consuming func textColor(_ color: Color?) -> Self {
         self.textColor = color
+        return self
+    }
+    consuming func verticalOffset(_ offset: CGFloat) -> Self {
+        self.verticalOffset = offset
         return self
     }
     consuming func textSize(_ textSize: Design.Fonts.LabelFontSizeStrategy) -> Self {
