@@ -27,7 +27,7 @@ struct QwertyNextCandidateKeyModel<Extension: ApplicationSpecificKeyboardViewExt
             case .el_GR:
                 return KeyLabel(.text("διάστημα"), width: width, textSize: .small, textColor: color)
             case .en_US:
-                return KeyLabel(.text("space"), width: width, textSize: .small, textColor: color)
+                return KeyLabel(.text("空白"), width: width, textSize: .small, textColor: color)
             case .ja_JP, .none:
                 return KeyLabel(.text("空白"), width: width, textSize: .small, textColor: color)
             }

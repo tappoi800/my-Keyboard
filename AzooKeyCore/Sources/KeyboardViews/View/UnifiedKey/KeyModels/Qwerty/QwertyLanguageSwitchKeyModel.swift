@@ -48,7 +48,8 @@ struct QwertyLanguageSwitchKeyModel<Extension: ApplicationSpecificKeyboardViewEx
         } else if SemiStaticStates.shared.needsInputModeSwitchKey && [.ja_JP, .en_US, .el_GR].contains(states.keyboardLanguage) {
             return KeyLabel(.text(states.keyboardLanguage.symbol), width: width, textColor: color)
         } else {
-            return KeyLabel(.text(KeyboardLanguage.ja_JP.symbol), width: width, textColor: color)
+            // 数字・記号の画面では、どちらの言語も同じ大きさで出す
+            return KeyLabel(.text("あA"), width: width, textColor: color)
         }
     }
 

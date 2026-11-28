@@ -352,11 +352,11 @@ public enum Design {
         @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, userDecidedSize: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
             if case .max = fontSize {
                 let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: 100)
-                return Font.system(size: size, weight: theme.textFont.weight, design: theme.keyFontDesign.design)
+                return theme.keyFontDesign.font(size: size, weight: theme.textFont)
             }
 
             if userDecidedSize != -1 {
-                return .system(size: userDecidedSize * fontSize.scale, weight: theme.textFont.weight, design: theme.keyFontDesign.design)
+                return theme.keyFontDesign.font(size: userDecidedSize * fontSize.scale, weight: theme.textFont)
             }
             let maxFontSize = if text.count == 1 {
                 Int(25 * fontSize.scale)
@@ -364,7 +364,7 @@ public enum Design {
                 Int(22 * fontSize.scale)
             }
             let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: maxFontSize)
-            return Font.system(size: size, weight: theme.textFont.weight, design: theme.keyFontDesign.design)
+            return theme.keyFontDesign.font(size: size, weight: theme.textFont)
         }
     }
 

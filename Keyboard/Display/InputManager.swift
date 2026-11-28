@@ -125,6 +125,7 @@ final class InputManager {
         @KeyboardSetting(.typographyLetter) var typographyLetterCandidate
         @KeyboardSetting(.englishCandidate) var englishCandidateInRoman2KanaInput
         @KeyboardSetting(.learningType) var learningType
+        @KeyboardSetting(.mixPredictionIntoCandidates) var mixPredictionIntoCandidates
 
         var providers: [any SpecialCandidateProvider] = [.calendar, .commaSeparatedNumber, .emailAddress, .timeExpression, .unicode, .version]
         if typographyLetterCandidate {
@@ -152,7 +153,8 @@ final class InputManager {
 
         return ConvertRequestOptions(
             N_best: 10,
-            requireJapanesePrediction: .autoMix,
+            // 予測変換を混ぜると、先頭に入力途中の予測が出て、素直な変換が後ろに下がるため、既定ではオフにする
+            requireJapanesePrediction: mixPredictionIntoCandidates ? .autoMix : .disabled,
             requireEnglishPrediction: .autoMix,
             keyboardLanguage: keyboardLanguage,
             // KeyboardSettingsを注入

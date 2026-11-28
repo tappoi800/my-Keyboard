@@ -129,6 +129,19 @@ jobs:
             exit 1
           fi
 
+      # キーボードの見た目(4つの画面)を、スクリーンショットとして保存します(確認用。失敗しても全体は止めない)。
+      - name: Take keyboard preview screenshots
+        if: ${{ always() && env.UDID != '' }}
+        continue-on-error: true
+        run: |
+          mkdir -p build/launch-report
+          for tab in qwerty_hira qwerty_abc qwerty_numbers qwerty_symbols; do
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
+            xcrun simctl launch "$UDID" "$BUNDLE_ID" -keyboardPreviewTab "$tab"
+            sleep 6
+            xcrun simctl io "$UDID" screenshot "build/launch-report/preview-${tab}.png"
+          done
+
       # 成否にかかわらず、クラッシュログと実行状況を集めます。
       - name: Collect crash logs
         if: ${{ always() }}

@@ -190,6 +190,17 @@ public extension KeyboardSettingKey where Self == UseNextCandidateKey {
     static var useNextCandidateKey: Self { .init() }
 }
 
+public struct MixPredictionIntoCandidates: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringKey = "予測変換を変換候補に混ぜる"
+    public static let explanation: LocalizedStringKey = "オフの場合、変換候補には、入力した読みの変換結果だけを出します(先頭の候補が、素直な変換になります)。オンにすると、入力途中の予測変換も、候補に混ざります。"
+    public static let defaultValue = false
+    public static let key: String = "mix_prediction_into_candidates"
+}
+
+public extension KeyboardSettingKey where Self == MixPredictionIntoCandidates {
+    static var mixPredictionIntoCandidates: Self { .init() }
+}
+
 public struct HideResetButtonInOneHandedMode: BoolKeyboardSettingKey {
     public static let title: LocalizedStringKey = "片手モードで解除ボタンを表示しない"
     public static let explanation: LocalizedStringKey = "片手モードの際に表示される解除ボタンを非表示にします。片手モードの調整はタブバーのボタンから行えます。"

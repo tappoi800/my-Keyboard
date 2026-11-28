@@ -10,15 +10,20 @@ struct MainApp: App {
 
     var body: some Scene {
         WindowGroup {
-            AppRootView()
-                .environmentObject(router)
-                .environmentObject(keyboardConfiguration)
-                .environmentObject(onboarding)
-                .environmentObject(reviewPrompt)
-                .environmentObject(customizationWalkthrough)
-                .onAppear {
-                    AppLaunchTasks.performInitialSetup()
-                }
+            if let tab = KeyboardPreviewHarness.requestedTab {
+                // CI での見た目の確認用(通常の起動では使われない)
+                KeyboardPreviewHarness(tab: tab)
+            } else {
+                AppRootView()
+                    .environmentObject(router)
+                    .environmentObject(keyboardConfiguration)
+                    .environmentObject(onboarding)
+                    .environmentObject(reviewPrompt)
+                    .environmentObject(customizationWalkthrough)
+                    .onAppear {
+                        AppLaunchTasks.performInitialSetup()
+                    }
+            }
         }
     }
 }
