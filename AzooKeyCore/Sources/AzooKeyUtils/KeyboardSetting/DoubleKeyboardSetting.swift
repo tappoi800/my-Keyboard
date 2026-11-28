@@ -76,6 +76,30 @@ public struct KeyboardHeightScaleSettingKey: DoubleKeyboardSettingKey {
     public static let key: String = "keyboard_height_scale"
 }
 
+/// キーとキーの縦の余白の倍率。
+public struct KeyVerticalSpacingScaleSettingKey: DoubleKeyboardSettingKey {
+    public static let title: LocalizedStringKey = "キーの縦の余白"
+    public static let explanation: LocalizedStringKey = "キーとキーの縦の余白の大きさを調整できます。"
+    public static let defaultValue: Double = 1
+    public static let key: String = "key_vertical_spacing_scale"
+}
+
+extension KeyboardSettingKey where Self == KeyVerticalSpacingScaleSettingKey {
+    public static var keyVerticalSpacingScale: Self { .init() }
+}
+
+/// キーとキーの横の余白の倍率。
+public struct KeyHorizontalSpacingScaleSettingKey: DoubleKeyboardSettingKey {
+    public static let title: LocalizedStringKey = "キーの横の余白"
+    public static let explanation: LocalizedStringKey = "キーとキーの横の余白の大きさを調整できます。"
+    public static let defaultValue: Double = 1
+    public static let key: String = "key_horizontal_spacing_scale"
+}
+
+extension KeyboardSettingKey where Self == KeyHorizontalSpacingScaleSettingKey {
+    public static var keyHorizontalSpacingScale: Self { .init() }
+}
+
 extension KeyboardSettingKey where Self == KeyboardHeightScaleSettingKey {
     public static var keyboardHeightScale: Self { .init() }
 }

@@ -261,7 +261,16 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
+    /// 設定アプリで調整した、キーの余白の倍率を反映する
+    private func applyKeyLayoutTuning() {
+        @KeyboardSetting(.keyVerticalSpacingScale) var verticalSpacingScale: Double
+        @KeyboardSetting(.keyHorizontalSpacingScale) var horizontalSpacingScale: Double
+        KeyLayoutTuning.verticalSpacingScale = CGFloat(verticalSpacingScale)
+        KeyLayoutTuning.horizontalSpacingScale = CGFloat(horizontalSpacingScale)
+    }
+
     private func setupInitialKeyboardHeight() {
+        self.applyKeyLayoutTuning()
         @KeyboardSetting(.keyboardHeightScale) var keyboardHeightScale: Double
 
         guard keyboardHeightScale != 1 else { return }

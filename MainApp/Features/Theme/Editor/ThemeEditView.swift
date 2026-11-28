@@ -105,6 +105,25 @@ struct ThemeEditView: CancelableEditor {
         case themeShareView
     }
 
+    /// キーの背景(通常キーと特殊キー)の透明度。1が不透明、0が完全に透明。
+    private var keyFillOpacity: Binding<Double> {
+        Binding(
+            get: { Double(UIColor(theme.normalKeyFillColor.color).cgColor.alpha) },
+            set: { newValue in
+                func withOpacity(_ data: AzooKeyTheme.ColorData) -> AzooKeyTheme.ColorData {
+                    var red: CGFloat = 0
+                    var green: CGFloat = 0
+                    var blue: CGFloat = 0
+                    var alpha: CGFloat = 0
+                    UIColor(data.color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+                    return .color(Color(.displayP3, red: red, green: green, blue: blue, opacity: max(0.001, newValue)))
+                }
+                theme.normalKeyFillColor = withOpacity(theme.normalKeyFillColor)
+                theme.specialKeyFillColor = withOpacity(theme.specialKeyFillColor)
+            }
+        )
+    }
+
     private let title: LocalizedStringKey
     private var shareImage = ShareImage()
 
@@ -156,6 +175,11 @@ struct ThemeEditView: CancelableEditor {
                         }
                     }
                     Section(header: Text("文字")) {
+                        Picker("キーの文字の書体", selection: $theme.keyFontDesign) {
+                            ForEach(ThemeFontDesign.allCases, id: \.self) { design in
+                                Text(verbatim: design.displayName).tag(design)
+                            }
+                        }
                         HStack {
                             Text("文字の太さ")
                             Slider(value: $theme.textFont.converted(ThemeFontDoubleTranslator()), in: 1...9.9)
@@ -171,6 +195,10 @@ struct ThemeEditView: CancelableEditor {
                         ColorPicker("キーの文字の色", selection: $theme.textColor.converted(colorConverter))
                         ColorPicker("通常キーの背景色", selection: $theme.normalKeyFillColor.converted(normalColorConverter))
                         ColorPicker("特殊キーの背景色", selection: $theme.specialKeyFillColor.converted(specialColorConverter))
+                        HStack {
+                            Text("キーの背景の透明度")
+                            Slider(value: keyFillOpacity, in: 0 ... 1)
+                        }
                         ColorPicker("枠線の色", selection: $theme.borderColor.converted(colorConverter))
                         HStack {
                             Text("枠線の太さ")
