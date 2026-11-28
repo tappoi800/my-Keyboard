@@ -141,6 +141,13 @@ jobs:
             sleep 6
             xcrun simctl io "$UDID" screenshot "build/launch-report/preview-${tab}.png"
           done
+          # 書体の違いを比べるための画像(ひらがなの画面)
+          for font in hiraginoMincho serif; do
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" || true
+            xcrun simctl launch "$UDID" "$BUNDLE_ID" -keyboardPreviewTab qwerty_hira -keyboardPreviewFont "$font"
+            sleep 6
+            xcrun simctl io "$UDID" screenshot "build/launch-report/preview-font-${font}.png"
+          done
 
       # 成否にかかわらず、クラッシュログと実行状況を集めます。
       - name: Collect crash logs

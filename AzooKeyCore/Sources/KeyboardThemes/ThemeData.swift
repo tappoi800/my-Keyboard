@@ -129,10 +129,12 @@ public struct ThemeShadowData<ColorData>: Codable, Equatable, Sendable where Col
 }
 
 /// キーの文字の書体。
-/// - `mincho`: ヒラギノ明朝体(iPhoneに入っている書体。英数字も明朝系のセリフ体になる)
-/// - `serif`: システムのセリフ体(英数字はTimes系、日本語は明朝体)
+/// - `mincho`: 細めの明朝・セリフ体(英数字はシステムのセリフ体、日本語はヒラギノ明朝体。太さの設定より一段細く表示する)
+/// - `hiraginoMincho`: ヒラギノ明朝体(英数字もヒラギノ明朝体)
+/// - `serif`: システムのセリフ体(太さの設定どおり)
 public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
     case mincho
+    case hiraginoMincho
     case serif
     case standard
     case rounded
@@ -140,7 +142,7 @@ public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
 
     public var design: Font.Design {
         switch self {
-        case .mincho, .serif:
+        case .mincho, .hiraginoMincho, .serif:
             return .serif
         case .standard:
             return .default
@@ -154,6 +156,8 @@ public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
     public var displayName: String {
         switch self {
         case .mincho:
+            return "明朝体(細め)"
+        case .hiraginoMincho:
             return "ヒラギノ明朝体"
         case .serif:
             return "システムのセリフ体"
@@ -170,6 +174,10 @@ public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
     public func font(size: CGFloat, weight: ThemeFontWeight) -> Font {
         switch self {
         case .mincho:
+            // 太さの設定より一段細く表示する(細い明朝体に近づけるため)
+            let lighter = ThemeFontWeight(rawValue: max(1, weight.rawValue - 1)) ?? weight
+            return .system(size: size, weight: lighter.weight, design: .serif)
+        case .hiraginoMincho:
             // 太さがsemibold以上のときだけ、W6(太字)を使う
             let name = weight.rawValue >= ThemeFontWeight.semibold.rawValue ? "HiraMinProN-W6" : "HiraMinProN-W3"
             return .custom(name, fixedSize: size)

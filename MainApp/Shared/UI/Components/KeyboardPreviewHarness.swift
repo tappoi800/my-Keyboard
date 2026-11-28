@@ -4,6 +4,7 @@
 //
 
 import AzooKeyUtils
+import KeyboardThemes
 import KeyboardViews
 import SwiftUI
 
@@ -34,6 +35,10 @@ struct KeyboardPreviewHarness: View {
         theme.specialKeyFillColor = .color(Color(white: 1, opacity: 0.001))
         theme.pushedKeyFillColor = .color(Color(white: 1, opacity: 0.2))
         theme.borderWidth = 0
+        if let raw = UserDefaults.standard.string(forKey: "keyboardPreviewFont"),
+           let design = ThemeFontDesign(rawValue: raw) {
+            theme.keyFontDesign = design
+        }
         return theme
     }
 

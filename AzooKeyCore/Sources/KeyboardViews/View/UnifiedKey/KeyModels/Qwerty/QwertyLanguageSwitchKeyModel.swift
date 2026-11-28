@@ -42,14 +42,14 @@ struct QwertyLanguageSwitchKeyModel<Extension: ApplicationSpecificKeyboardViewEx
     func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states: VariableStates, color: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
         let current = currentTabLanguage(variableStates: states)
         if languages.0 == current {
-            return KeyLabel(.selectable(languages.0.shortSymbol, languages.1.shortSymbol), width: width, textColor: color)
+            return KeyLabel(.selectable(languages.0.shortSymbol, languages.1.shortSymbol), width: width, textSize: .small, textColor: color)
         } else if languages.1 == current {
-            return KeyLabel(.selectable(languages.1.shortSymbol, languages.0.shortSymbol), width: width, textColor: color)
+            return KeyLabel(.selectable(languages.1.shortSymbol, languages.0.shortSymbol), width: width, textSize: .small, textColor: color)
         } else if SemiStaticStates.shared.needsInputModeSwitchKey && [.ja_JP, .en_US, .el_GR].contains(states.keyboardLanguage) {
-            return KeyLabel(.text("あA"), width: width, textColor: color)
+            return KeyLabel(.text("あA"), width: width, textSize: .small, textColor: color)
         } else {
             // 数字・記号の画面では、どちらの言語も同じ大きさで出す
-            return KeyLabel(.text("あA"), width: width, textColor: color)
+            return KeyLabel(.text("あA"), width: width, textSize: .small, textColor: color)
         }
     }
 

@@ -86,10 +86,25 @@ struct UnifiedGeneralKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
                     pressActions: centerPress,
                     flickMap: flickMap
                 ),
-                width: width
+                width: width,
+                textSize: labelTextSize,
+                textColor: labelTextColor
             )
         }
-        return KeyLabel(labelType, width: width)
+        return KeyLabel(labelType, width: width, textSize: labelTextSize, textColor: labelTextColor)
+    }
+
+    /// QWERTYで3文字以上の文字のキー(123、#+=など)は、空白キーなどと同じ小さめの大きさにする
+    private var labelTextSize: Design.Fonts.LabelFontSizeStrategy {
+        if shouldUppercaseForEnglish, case let .text(text) = labelType, text.count >= 3 {
+            return .small
+        }
+        return .large
+    }
+
+    /// 選択中(今表示している画面を示すキー)は、文字を青にする
+    private var labelTextColor: Color? {
+        colorRole == .selected ? Color.keySelectedBlue : nil
     }
 
     private func usesUppercaseLabel(states: VariableStates) -> Bool {

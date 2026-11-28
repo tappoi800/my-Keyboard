@@ -276,7 +276,9 @@ public enum Design {
         }
 
         @MainActor func iconImageFont(keyViewFontSizePreference: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
-            Font.system(size: self.iconFontSize(keyViewFontSizePreference: keyViewFontSizePreference), weight: theme.textFont.weight)
+            // アイコン(Shiftの矢印、削除、絵文字など)は、文字より二段細くする
+            let iconWeight = ThemeFontWeight(rawValue: max(1, theme.textFont.rawValue - 2))?.weight ?? theme.textFont.weight
+            return Font.system(size: self.iconFontSize(keyViewFontSizePreference: keyViewFontSizePreference), weight: iconWeight)
         }
 
         func resultViewFontSize(userPrefrerence: CGFloat) -> CGFloat {

@@ -184,7 +184,10 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                 }
             }
         }
-        .animation(.easeIn(duration: 0.2), value: variableStates.resultModel.displayState == .nothing)
+        // 候補が入れ替わるときに、古い候補がフェードアウトしながら残って、新しい候補と重ならないよう、アニメーションを付けない
+        .transaction { transaction in
+            transaction.animation = nil
+        }
     }
 
     private func pressed(_ data: ResultData) {
