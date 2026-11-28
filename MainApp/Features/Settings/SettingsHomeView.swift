@@ -140,6 +140,8 @@ struct SettingsHomeView: View {
                 .inheritSearchKeys()
 
                 Section("変換") {
+                    BoolSettingView(.mixPredictionIntoCandidates)
+                        .searchKeys("予測変換", "候補")
                     BoolSettingView(.zenzaiEnable)
                         .searchKeys("Zenzai")
                     NavigationLink("Zenzaiについて") {

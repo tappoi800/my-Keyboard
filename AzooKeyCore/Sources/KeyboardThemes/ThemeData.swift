@@ -27,10 +27,10 @@ public struct ThemeData<ApplicationExtension: ApplicationSpecificTheme>: Codable
     public var suggestKeyFillColor: ColorData?  // 自動で設定する
     public var suggestLabelTextColor: ColorData?        // 設定は露出させない
     public var keyShadow: ThemeShadowData<ColorData>?   // 設定は露出させない
-    /// キーの文字の書体。未指定の(古い)テーマは、明朝・Times系のセリフ体にする。
+    /// キーの文字の書体。未指定の(古い)テーマは、ヒラギノ明朝体にする。
     public var keyFontDesign: ThemeFontDesign
 
-    public init(id: Int? = nil, backgroundColor: ColorData, picture: ThemePicture, textColor: ColorData, textFont: ThemeFontWeight, resultTextColor: ColorData, resultBackgroundColor: ColorData, borderColor: ColorData, borderWidth: Double, normalKeyFillColor: ColorData, specialKeyFillColor: ColorData, pushedKeyFillColor: ColorData, suggestKeyFillColor: ColorData? = nil, suggestLabelTextColor: ColorData? = nil, keyShadow: ThemeShadowData<ColorData>? = nil, keyFontDesign: ThemeFontDesign = .serif) {
+    public init(id: Int? = nil, backgroundColor: ColorData, picture: ThemePicture, textColor: ColorData, textFont: ThemeFontWeight, resultTextColor: ColorData, resultBackgroundColor: ColorData, borderColor: ColorData, borderWidth: Double, normalKeyFillColor: ColorData, specialKeyFillColor: ColorData, pushedKeyFillColor: ColorData, suggestKeyFillColor: ColorData? = nil, suggestLabelTextColor: ColorData? = nil, keyShadow: ThemeShadowData<ColorData>? = nil, keyFontDesign: ThemeFontDesign = .mincho) {
         self.keyFontDesign = keyFontDesign
         self.id = id
         self.backgroundColor = backgroundColor
@@ -87,7 +87,7 @@ public struct ThemeData<ApplicationExtension: ApplicationSpecificTheme>: Codable
         /// エントリがない場合はデフォルトで黒にする
         self.suggestLabelTextColor = (try? container.decode(ColorData?.self, forKey: .suggestLabelTextColor)) ?? .color(Color(white: 0))
         self.keyShadow = try? container.decode(ThemeShadowData<ColorData>?.self, forKey: .keyShadow)
-        self.keyFontDesign = (try? container.decode(ThemeFontDesign.self, forKey: .keyFontDesign)) ?? .serif
+        self.keyFontDesign = (try? container.decode(ThemeFontDesign.self, forKey: .keyFontDesign)) ?? .mincho
     }
 
     public var prominentBackgroundColor: Color {
@@ -128,8 +128,11 @@ public struct ThemeShadowData<ColorData>: Codable, Equatable, Sendable where Col
     public var y: CGFloat
 }
 
-/// キーの文字の書体。`serif` はシステムのセリフ体(英数字はTimes系、日本語は明朝体)。
+/// キーの文字の書体。
+/// - `mincho`: ヒラギノ明朝体(iPhoneに入っている書体。英数字も明朝系のセリフ体になる)
+/// - `serif`: システムのセリフ体(英数字はTimes系、日本語は明朝体)
 public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
+    case mincho
     case serif
     case standard
     case rounded
@@ -137,7 +140,7 @@ public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
 
     public var design: Font.Design {
         switch self {
-        case .serif:
+        case .mincho, .serif:
             return .serif
         case .standard:
             return .default
@@ -150,14 +153,28 @@ public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
 
     public var displayName: String {
         switch self {
+        case .mincho:
+            return "ヒラギノ明朝体"
         case .serif:
-            return "明朝体(セリフ)"
+            return "システムのセリフ体"
         case .standard:
             return "ゴシック体(標準)"
         case .rounded:
             return "丸ゴシック体"
         case .monospaced:
             return "等幅"
+        }
+    }
+
+    /// キーの文字に使うフォント。
+    public func font(size: CGFloat, weight: ThemeFontWeight) -> Font {
+        switch self {
+        case .mincho:
+            // 太さがsemibold以上のときだけ、W6(太字)を使う
+            let name = weight.rawValue >= ThemeFontWeight.semibold.rawValue ? "HiraMinProN-W6" : "HiraMinProN-W3"
+            return .custom(name, fixedSize: size)
+        case .serif, .standard, .rounded, .monospaced:
+            return .system(size: size, weight: weight.weight, design: design)
         }
     }
 }

@@ -60,7 +60,7 @@ private enum DefaultQwertyCustards {
         addBottomRow(
             to: &keys,
             secondKey: tabKey(
-                label: .systemImage("textformat.123"),
+                label: .text("123"),
                 destination: .qwerty_numbers
             ),
             punctuationKey: japanesePunctuationKey
@@ -83,7 +83,7 @@ private enum DefaultQwertyCustards {
         addBottomRow(
             to: &keys,
             secondKey: tabKey(
-                label: .systemImage("textformat.123"),
+                label: .text("123"),
                 destination: .qwerty_numbers
             ),
             punctuationKey: englishPunctuationKey
@@ -172,7 +172,7 @@ private enum DefaultQwertyCustards {
         addBottomRow(
             to: &keys,
             secondKey: tabKey(
-                label: .systemImage("textformat.abc"),
+                label: .text("123"),
                 destination: .last_tab
             ),
             punctuationKey: englishPunctuationKey
@@ -254,7 +254,7 @@ private enum DefaultQwertyCustards {
         addBottomRow(
             to: &keys,
             secondKey: tabKey(
-                label: .systemImage("textformat.123"),
+                label: .text("123"),
                 destination: .qwerty_numbers
             ),
             punctuationKey: englishPunctuationKey

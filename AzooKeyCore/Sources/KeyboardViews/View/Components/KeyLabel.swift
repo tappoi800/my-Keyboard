@@ -97,6 +97,9 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             Text(text)
                 .font(font)
                 .foregroundStyle(mainKeyColor)
+                // 明朝体は文字幅が広いので、キーの幅に収まらないときは、折り返さずに縮める
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .allowsHitTesting(false)
 
         case let .symbols(symbols):
