@@ -7,6 +7,11 @@ name: Upload to TestFlight
 
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "true にすると、署名と検査までで止めて、TestFlight へはアップロードしない"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,8 +24,14 @@ env:
   BUNDLE_ID: com.tappoi800.my-Keyboard
 
 jobs:
+  # TestFlight に上げる前に、シミュレータで起動確認します(落ちたらここで止まる)。
+  verify:
+    name: Verify launch on simulator
+    uses: ./.github/workflows/verify-launch.yml
+
   testflight:
     name: Archive, sign and upload
+    needs: verify
     runs-on: macos-15
     timeout-minutes: 90
     environment: testflight
@@ -109,17 +120,19 @@ jobs:
             echo "OK: App Group entitlement found in $(basename "$target")"
           done
 
-      - name: Create ExportOptions.plist
+      - name: Create ExportOptions plists
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          cat > build/ExportOptions.plist <<EOF
+          for dest in export upload; do
+            file="build/ExportOptions-${dest}.plist"
+            cat > "$file" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
+            <key>destination</key><string>${dest}</string>
             <key>teamID</key><string>${APPLE_TEAM_ID}</string>
             <key>signingStyle</key><string>automatic</string>
             <key>uploadSymbols</key><true/>
@@ -127,23 +140,45 @@ jobs:
           </dict>
           </plist>
           EOF
+          done
 
-      - name: Export, sign and upload to App Store Connect
+      # 検査用に、署名済みの IPA を手元に書き出します(アップロードはしない)。
+      - name: Export signed IPA for inspection (no upload)
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          xcodebuild -exportArchive \
-                     -archivePath build/app.xcarchive \
-                     -exportPath build/export \
-                     -exportOptionsPlist build/ExportOptions.plist \
-                     -allowProvisioningUpdates \
-                     -authenticationKeyPath "$ASC_KEY_PATH" \
-                     -authenticationKeyID "$ASC_KEY_ID" \
-                     -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          xcodebuild -exportArchive                      -archivePath build/app.xcarchive                      -exportPath build/export-inspect                      -exportOptionsPlist build/ExportOptions-export.plist                      -allowProvisioningUpdates                      -authenticationKeyPath "$ASC_KEY_PATH"                      -authenticationKeyID "$ASC_KEY_ID"                      -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      # 書き出した IPA の中身を検査します(拡張の有無、署名、権限)。
+      # レポートには、合否だけを書きます(Team ID などの値は書かない)。
+      - name: Inspect exported IPA
+        run: |
+          IPA=$(find build/export-inspect -maxdepth 1 -name '*.ipa' | head -n 1)
+          test -f "$IPA" || { echo "::error::exported .ipa not found"; exit 1; }
+          mkdir -p build/ipa-report
+          python scripts/ci/inspect_ipa.py "$IPA" "$BUNDLE_ID" build/ipa-report/ipa-report.txt
+
+      - name: Upload IPA inspection report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ipa-report
+          path: build/ipa-report/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Export, sign and upload to App Store Connect
+        if: ${{ !inputs.dry_run }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          xcodebuild -exportArchive                      -archivePath build/app.xcarchive                      -exportPath build/export                      -exportOptionsPlist build/ExportOptions-upload.plist                      -allowProvisioningUpdates                      -authenticationKeyPath "$ASC_KEY_PATH"                      -authenticationKeyID "$ASC_KEY_ID"                      -authenticationKeyIssuerID "$ASC_ISSUER_ID"
 
       # 失敗しても、アップロード自体の成否には影響させません(あとで手動でも作れるため)。
       - name: Ensure internal TestFlight group
+        if: ${{ !inputs.dry_run }}
         continue-on-error: true
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -152,4 +187,4 @@ jobs:
 
       - name: Remove API key and export options
         if: ${{ always() }}
-        run: rm -rf "$RUNNER_TEMP/asc" build/ExportOptions.plist
+        run: rm -rf "$RUNNER_TEMP/asc" build/ExportOptions-export.plist build/ExportOptions-upload.plist build/export-inspect build/ipa-inspect
