@@ -1,0 +1,148 @@
+name: Verify launch (simulator)
+
+# iOS シミュレータ用にビルドして、アプリが起動時に落ちないか確認します。
+#   - キーボード拡張(Keyboard.appex)がビルドに入っているか
+#   - 起動して 10 秒たっても生きているか
+#   - 起動後のスクリーンショットと、落ちたときのクラッシュログを成果物として保存
+# どれかがダメなら失敗します。PR と、TestFlight へのアップロード前(workflow_call)に動きます。
+# 実機の署名や権限(App Group)の問題は、ここでは見つかりません(TestFlight 側の検査が受け持ちます)。
+# このワークフローは secrets を使いません。
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-launch-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  simulator:
+    name: Launch on iOS Simulator
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      BUNDLE_ID: com.tappoi800.my-Keyboard
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Pull Git LFS files in submodules
+        run: |
+          git lfs install --local
+          git submodule foreach --recursive 'git lfs pull'
+
+      - name: Verify model files are real files (not LFS pointers)
+        run: |
+          for f in zenz-v3.2-*-gguf/*.gguf; do
+            size=$(stat -f%z "$f")
+            if [ "$size" -lt 1000000 ]; then
+              echo "::error::$f is too small ($size bytes); LFS content was not fetched"
+              exit 1
+            fi
+          done
+
+      - name: Set up Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "26.3"
+
+      - name: Cache DerivedData (simulator)
+        uses: actions/cache@v5
+        with:
+          path: build/DerivedData-sim
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-sim-derived-data-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-sim-derived-data-
+
+      # シミュレータ向けの ad-hoc 署名は許可されています(実機向けは禁止)。
+      # これで App Group などの権限(entitlements)がアプリに埋め込まれます。
+      - name: Build for iOS Simulator
+        run: |
+          xcodebuild build -project azooKey.xcodeproj \
+                     -scheme MainApp \
+                     -sdk iphonesimulator \
+                     -configuration Release \
+                     -destination 'generic/platform=iOS Simulator' \
+                     -derivedDataPath build/DerivedData-sim \
+                     ARCHS=arm64 \
+                     CODE_SIGN_STYLE=Manual \
+                     CODE_SIGN_IDENTITY="-" \
+                     DEVELOPMENT_TEAM="" \
+                     PROVISIONING_PROFILE_SPECIFIER=""
+
+      - name: Check the keyboard extension is embedded
+        run: |
+          APP=$(find build/DerivedData-sim/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' | head -n 1)
+          test -d "$APP" || { echo "::error::.app not found"; exit 1; }
+          APPEX="$APP/PlugIns/Keyboard.appex"
+          test -d "$APPEX" || { echo "::error::Keyboard.appex is not embedded"; exit 1; }
+          POINT=$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$APPEX/Info.plist")
+          EXT_ID=$(plutil -extract CFBundleIdentifier raw "$APPEX/Info.plist")
+          [ "$POINT" = "com.apple.keyboard-service" ] || { echo "::error::unexpected extension point: $POINT"; exit 1; }
+          [ "$EXT_ID" = "${BUNDLE_ID}.keyboard" ] || { echo "::error::unexpected extension bundle ID: $EXT_ID"; exit 1; }
+          echo "OK: $EXT_ID ($POINT)"
+          echo "APP=$APP" >> "$GITHUB_ENV"
+
+      - name: Boot an iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          found = [(rt, d["name"], d["udid"]) for rt, ds in devices.items() if "iOS" in rt for d in ds if d["name"].startswith("iPhone") and d["isAvailable"]]
+          if not found:
+              sys.exit("no available iPhone simulator")
+          found.sort()
+          print(found[-1][2])
+          ')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep "$UDID" || true
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Install, launch and check it stays alive for 10 seconds
+        run: |
+          mkdir -p build/launch-report
+          touch build/launch-report/.marker
+          xcrun simctl install "$UDID" "$APP"
+          OUT=$(xcrun simctl launch "$UDID" "$BUNDLE_ID")
+          echo "$OUT"
+          PID=$(echo "$OUT" | awk '{print $NF}')
+          sleep 10
+          xcrun simctl io "$UDID" screenshot build/launch-report/after-launch.png
+          if kill -0 "$PID" 2>/dev/null; then
+            echo "alive" > build/launch-report/status.txt
+            echo "OK: the app is still running after 10 seconds (pid $PID)"
+          else
+            echo "crashed" > build/launch-report/status.txt
+            echo "::error::The app is not running 10 seconds after launch (it crashed or exited)"
+            sleep 5
+            exit 1
+          fi
+
+      # 成否にかかわらず、クラッシュログと実行状況を集めます。
+      - name: Collect crash logs
+        if: ${{ always() }}
+        run: |
+          mkdir -p build/launch-report
+          find "$HOME/Library/Logs/DiagnosticReports" -name '*.ips' -newer build/launch-report/.marker -exec cp {} build/launch-report/ \; 2>/dev/null || true
+          ls -l build/launch-report || true
+
+      - name: Upload launch report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: launch-report
+          path: build/launch-report/
+          include-hidden-files: false
+          if-no-files-found: warn
+          retention-days: 14
