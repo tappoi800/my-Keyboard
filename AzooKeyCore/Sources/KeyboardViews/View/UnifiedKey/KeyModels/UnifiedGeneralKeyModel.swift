@@ -118,7 +118,8 @@ struct UnifiedGeneralKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
         switch colorRole {
         case .normal: (theme.normalKeyFillColor.color, theme.normalKeyFillColor.blendMode)
         case .special: (theme.specialKeyFillColor.color, theme.specialKeyFillColor.blendMode)
-        case .selected: (theme.pushedKeyFillColor.color, theme.pushedKeyFillColor.blendMode)
+        // 選択中のキーは、背景は通常のキーと同じにして、文字の色(青)だけで示す
+        case .selected: (theme.normalKeyFillColor.color, theme.normalKeyFillColor.blendMode)
         case .unimportant: (Color(white: 0, opacity: 0.001), .normal)
         }
     }
