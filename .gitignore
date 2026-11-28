@@ -51,3 +51,4 @@ ExportOptions.plist
 *.xcarchive
 DerivedData/
 TestResults/
+__pycache__/
