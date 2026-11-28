@@ -124,6 +124,11 @@ struct SettingsHomeView: View {
                 }
                 .inheritSearchKeys()
 
+                Section("レイアウトの調整") {
+                    LayoutTuningSettingView()
+                }
+                .searchKeys("高さ", "余白", "レイアウト", "キーの大きさ")
+
                 Section("操作性") {
                     BoolSettingView(.hideResetButtonInOneHandedMode)
                         .searchKeys("片手モード", "解除ボタン")

@@ -95,10 +95,11 @@ public struct TabDependentDesign {
         case .horizontal:
             interfaceWidth / 107
         }
+        let scale = KeyLayoutTuning.verticalSpacingScale
         guard verticalKeyCount > 4 else {
-            return spacing
+            return spacing * scale
         }
-        return spacing * 3 / (verticalKeyCount - 1)
+        return spacing * 3 / (verticalKeyCount - 1) * scale
     }
 
     /// screenWidthとhorizontalKeyCountとkeyViewWidthに依存
@@ -114,7 +115,9 @@ public struct TabDependentDesign {
         case .horizontal:
             coefficient = (8 + horizontalKeyCountForSizing) / (10 + horizontalKeyCountForSizing * 1.3)
         }
-        return (interfaceWidth - keyViewWidth * horizontalKeyCount) / (horizontalKeyCount - 1) * coefficient
+        // 余白を広げすぎてキーがはみ出さないように、係数は1までにする
+        let tunedCoefficient = min(coefficient * KeyLayoutTuning.horizontalSpacingScale, 1)
+        return (interfaceWidth - keyViewWidth * horizontalKeyCount) / (horizontalKeyCount - 1) * tunedCoefficient
     }
 
     func keyViewWidth(widthCount: CGFloat) -> CGFloat {
@@ -124,6 +127,12 @@ public struct TabDependentDesign {
     @MainActor func keyViewHeight(heightCount: CGFloat) -> CGFloat {
         keyViewHeight * heightCount + verticalSpacing * (heightCount - 1)
     }
+}
+
+/// 設定アプリで調整できる、キーの余白の倍率。キーボード拡張が、起動時に設定から反映する。
+public enum KeyLayoutTuning {
+    nonisolated(unsafe) public static var verticalSpacingScale: CGFloat = 1
+    nonisolated(unsafe) public static var horizontalSpacingScale: CGFloat = 1
 }
 
 /// タブに依存せず、キーボード全体で共通するデザイン上の数値を切り出した構造体。
@@ -343,11 +352,11 @@ public enum Design {
         @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, userDecidedSize: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
             if case .max = fontSize {
                 let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: 100)
-                return Font.system(size: size, weight: theme.textFont.weight, design: .default)
+                return Font.system(size: size, weight: theme.textFont.weight, design: theme.keyFontDesign.design)
             }
 
             if userDecidedSize != -1 {
-                return .system(size: userDecidedSize * fontSize.scale, weight: theme.textFont.weight, design: .default)
+                return .system(size: userDecidedSize * fontSize.scale, weight: theme.textFont.weight, design: theme.keyFontDesign.design)
             }
             let maxFontSize = if text.count == 1 {
                 Int(25 * fontSize.scale)
@@ -355,7 +364,7 @@ public enum Design {
                 Int(22 * fontSize.scale)
             }
             let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: maxFontSize)
-            return Font.system(size: size, weight: theme.textFont.weight, design: .default)
+            return Font.system(size: size, weight: theme.textFont.weight, design: theme.keyFontDesign.design)
         }
     }
 
