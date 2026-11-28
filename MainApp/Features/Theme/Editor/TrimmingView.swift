@@ -34,6 +34,12 @@ struct TrimmingView: View {
     @State private var lastAngle: Angle = .degrees(.zero)
     @State private var position: CGPoint = .zero
     @State private var lastPosition: CGPoint = .zero
+    /// つまんでいる場所(画面の中心からの距離)。この点の下にある画像上の点が動かないように拡大縮小する。
+    @State private var pinchAnchor: CGPoint = .zero
+    /// 今のピンチ操作による倍率の変化(ピンチ中以外は1)
+    @State private var pinchRatio: CGFloat = 1
+    /// 今のドラッグ操作による移動量(ドラッグ中以外は0)
+    @State private var dragTranslation: CGSize = .zero
     @State private var model = TrimmingState()
     private let imageSize: CGSize
     private let imageAspectRatio: CGFloat
@@ -134,30 +140,6 @@ struct TrimmingView: View {
                         .scaleEffect(self.magnify)
                         .rotationEffect(self.angle)
                         .position(x: self.position.x + geometry.size.width / 2, y: self.position.y + geometry.size.height / 2)
-                        .gesture(
-                            MagnificationGesture()
-                                .onChanged { v in
-                                    let newValue = self.lastMagnify * v
-                                    if 1 <= newValue && newValue <= 10 {
-                                        self.magnify = newValue
-                                    }
-                                }
-                                .onEnded { _ in
-                                    self.lastMagnify = self.magnify
-                                }
-                        )
-                        .simultaneousGesture(
-                            DragGesture()
-                                .onChanged { v in
-                                    self.position = CGPoint(
-                                        x: self.lastPosition.x + v.translation.width,
-                                        y: self.lastPosition.y + v.translation.height
-                                    )
-                                }
-                                .onEnded { _ in
-                                    self.lastPosition = self.position
-                                }
-                        )
                         .preference(key: TrimmingStateKey.self, value: currentModel)
                     }
                     Path {path in
@@ -180,6 +162,30 @@ struct TrimmingView: View {
                         .stroke(Color.white, lineWidth: 1.5)
                         .frame(width: size.width, height: size.height)
                         .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+                        .allowsHitTesting(false)
+
+                    // 操作を受け取る透明な層。つまんだ場所を基準に拡大縮小し、ドラッグで自由に動かせる。
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .gesture(
+                            MagnifyGesture()
+                                .onChanged { value in
+                                    self.pinchChanged(value, size: geometry.size)
+                                }
+                                .onEnded { _ in
+                                    self.pinchEnded()
+                                }
+                        )
+                        .simultaneousGesture(
+                            DragGesture()
+                                .onChanged { value in
+                                    self.dragTranslation = value.translation
+                                    self.updatePosition()
+                                }
+                                .onEnded { _ in
+                                    self.dragEnded()
+                                }
+                        )
                 }
             }
         }
@@ -205,6 +211,45 @@ struct TrimmingView: View {
             }
         }
 
+    }
+
+    private func pinchChanged(_ value: MagnifyGesture.Value, size: CGSize) {
+        let center = CGPoint(x: size.width / 2, y: size.height / 2)
+        self.pinchAnchor = CGPoint(
+            x: value.startAnchor.x * size.width - center.x,
+            y: value.startAnchor.y * size.height - center.y
+        )
+        let newMagnify = min(max(self.lastMagnify * value.magnification, 1), 10)
+        self.pinchRatio = newMagnify / self.lastMagnify
+        self.magnify = newMagnify
+        self.updatePosition()
+    }
+
+    private func pinchEnded() {
+        self.lastMagnify = self.magnify
+        // 画面上の位置(はみ出しを戻したあとの値)から、ドラッグ分を引いたものを基準にする
+        self.lastPosition = CGPoint(
+            x: self.position.x - self.dragTranslation.width,
+            y: self.position.y - self.dragTranslation.height
+        )
+        self.pinchRatio = 1
+    }
+
+    private func dragEnded() {
+        // 画面上の位置(はみ出しを戻したあとの値)を基準にする。ピンチ中なら倍率の分を戻す。
+        self.lastPosition = CGPoint(
+            x: self.pinchAnchor.x + (self.position.x - self.pinchAnchor.x) / self.pinchRatio,
+            y: self.pinchAnchor.y + (self.position.y - self.pinchAnchor.y) / self.pinchRatio
+        )
+        self.dragTranslation = .zero
+    }
+
+    /// 拡大縮小(つまんだ場所が動かない)と、ドラッグの移動量から、画像の位置を決める。
+    private func updatePosition() {
+        self.position = CGPoint(
+            x: self.pinchAnchor.x + (self.lastPosition.x - self.pinchAnchor.x) * self.pinchRatio + self.dragTranslation.width,
+            y: self.pinchAnchor.y + (self.lastPosition.y - self.pinchAnchor.y) * self.pinchRatio + self.dragTranslation.height
+        )
     }
 
     private func validation(magnifyValue: CGFloat, positionValue: CGPoint) {
