@@ -154,9 +154,9 @@ public extension CustardInterface {
                 } else {
                     .center
                 }
-                // 下段の「、」キーは、明朝体の「、」が下に寄って見えるので、文字を少し上にずらす
+                // 下段の「、」「,」キーは、文字が下に寄って見えるので、文字を少し上にずらす
                 var labelVerticalOffset: CGFloat = 0
-                if self.keyStyle == .pcStyle, data.y == 3, case let .text(text) = val.design.label, text == "、" {
+                if self.keyStyle == .pcStyle, data.y == 3, case let .text(text) = val.design.label, text == "、" || text == "," {
                     labelVerticalOffset = -8
                 }
                 let model = UnifiedGeneralKeyModel<Extension>(
