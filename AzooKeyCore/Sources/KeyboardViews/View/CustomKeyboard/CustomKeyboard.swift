@@ -154,6 +154,11 @@ public extension CustardInterface {
                 } else {
                     .center
                 }
+                // 下段の「、」「,」キーは、文字が下に寄って見えるので、文字を少し上にずらす
+                var labelVerticalOffset: CGFloat = 0
+                if self.keyStyle == .pcStyle, data.y == 3, case let .text(text) = val.design.label, text == "、" || text == "," {
+                    labelVerticalOffset = -8
+                }
                 let model = UnifiedGeneralKeyModel<Extension>(
                     labelType: val.design.label.keyLabelType,
                     pressActions: val.press_actions.map { $0.actionType },
@@ -163,7 +168,8 @@ public extension CustardInterface {
                     linearDirection: linearDirection,
                     showsTapBubble: needSuggest,
                     colorRole: colorRole,
-                    shouldUppercaseForEnglish: self.keyStyle == .pcStyle
+                    shouldUppercaseForEnglish: self.keyStyle == .pcStyle,
+                    labelVerticalOffset: labelVerticalOffset
                 )
                 models.append((pos, model))
             }

@@ -126,6 +126,11 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                                         userSizePrefrerence: Extension.SettingProvider.resultViewFontSize
                                                     )
                                                 )
+                                                // 候補が入れ替わるときに、古い文字がぼやけて残らないようにする
+                                                .contentTransition(.identity)
+                                                .transaction { transaction in
+                                                    transaction.animation = nil
+                                                }
                                             })
                                             .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
                                             .accessibilityIdentifier("keyboard-candidate-\(data.id)")

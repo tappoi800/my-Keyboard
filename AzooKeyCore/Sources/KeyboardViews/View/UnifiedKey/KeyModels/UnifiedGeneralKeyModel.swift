@@ -21,6 +21,7 @@ struct UnifiedGeneralKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
     private let showsBubbleFlag: Bool
     private let colorRole: ColorRole
     private let shouldUppercaseForEnglish: Bool
+    private let labelVerticalOffset: CGFloat
 
     init(
         labelType: KeyLabelType,
@@ -31,7 +32,8 @@ struct UnifiedGeneralKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
         linearDirection: VariationsViewDirection = .center,
         showsTapBubble: Bool,
         colorRole: ColorRole,
-        shouldUppercaseForEnglish: Bool = false
+        shouldUppercaseForEnglish: Bool = false,
+        labelVerticalOffset: CGFloat = 0
     ) {
         self.labelType = labelType
         self.centerPress = pressActions
@@ -42,6 +44,7 @@ struct UnifiedGeneralKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
         self.showsBubbleFlag = showsTapBubble
         self.colorRole = colorRole
         self.shouldUppercaseForEnglish = shouldUppercaseForEnglish
+        self.labelVerticalOffset = labelVerticalOffset
     }
 
     func pressActions(variableStates _: VariableStates) -> [ActionType] {
@@ -90,8 +93,10 @@ struct UnifiedGeneralKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
                 textSize: labelTextSize,
                 textColor: labelTextColor
             )
+            .verticalOffset(labelVerticalOffset)
         }
         return KeyLabel(labelType, width: width, textSize: labelTextSize, textColor: labelTextColor)
+            .verticalOffset(labelVerticalOffset)
     }
 
     /// QWERTYで3文字以上の文字のキー(123、#+=など)は、空白キーなどと同じ小さめの大きさにする
