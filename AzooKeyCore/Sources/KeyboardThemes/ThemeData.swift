@@ -6,6 +6,7 @@
 //  Copyright © 2021 ensan. All rights reserved.
 //
 
+import CoreText
 import Foundation
 import SwiftUI
 import SwiftUIUtils
@@ -130,9 +131,12 @@ public struct ThemeShadowData<ColorData>: Codable, Equatable, Sendable where Col
 
 /// キーの文字の書体。
 /// - `mincho`: ヒラギノ明朝体(iPhoneに入っている書体。英数字も明朝系のセリフ体になる)
-/// - `serif`: システムのセリフ体(英数字はTimes系、日本語は明朝体)
+/// - `notoSerifLight` / `notoSerifExtraLight`: Noto Serif JP(アプリに同梱した、細い明朝体)。太さは書体で決まり、「文字の太さ」の設定は使わない
+/// - `serif`: システムのセリフ体(太さの設定どおり)
 public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
     case mincho
+    case notoSerifLight
+    case notoSerifExtraLight
     case serif
     case standard
     case rounded
@@ -140,7 +144,7 @@ public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
 
     public var design: Font.Design {
         switch self {
-        case .mincho, .serif:
+        case .mincho, .notoSerifLight, .notoSerifExtraLight, .serif:
             return .serif
         case .standard:
             return .default
@@ -155,6 +159,10 @@ public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
         switch self {
         case .mincho:
             return "ヒラギノ明朝体"
+        case .notoSerifLight:
+            return "Noto Serif JP(細い明朝体)"
+        case .notoSerifExtraLight:
+            return "Noto Serif JP(さらに細い明朝体)"
         case .serif:
             return "システムのセリフ体"
         case .standard:
@@ -173,8 +181,35 @@ public enum ThemeFontDesign: String, Codable, CaseIterable, Sendable {
             // 太さがsemibold以上のときだけ、W6(太字)を使う
             let name = weight.rawValue >= ThemeFontWeight.semibold.rawValue ? "HiraMinProN-W6" : "HiraMinProN-W3"
             return .custom(name, fixedSize: size)
+        case .notoSerifLight:
+            NotoSerifFonts.registerIfNeeded()
+            return .custom("NotoSerifJP-Light", fixedSize: size)
+        case .notoSerifExtraLight:
+            NotoSerifFonts.registerIfNeeded()
+            return .custom("NotoSerifJP-ExtraLight", fixedSize: size)
         case .serif, .standard, .rounded, .monospaced:
             return .system(size: size, weight: weight.weight, design: design)
+        }
+    }
+}
+
+/// アプリに同梱した Noto Serif JP を、CoreText に登録する(最初に使うときに1回だけ)。
+private enum NotoSerifFonts {
+    nonisolated(unsafe) private static var registered = false
+    private static let lock = NSLock()
+
+    static func registerIfNeeded() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !registered else {
+            return
+        }
+        registered = true
+        for name in ["NotoSerifJP-ExtraLight", "NotoSerifJP-Light"] {
+            guard let url = Bundle.module.url(forResource: name, withExtension: "otf", subdirectory: "Fonts") else {
+                continue
+            }
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
     }
 }

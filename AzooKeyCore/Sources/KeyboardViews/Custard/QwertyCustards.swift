@@ -173,7 +173,8 @@ private enum DefaultQwertyCustards {
             to: &keys,
             secondKey: tabKey(
                 label: .text("123"),
-                destination: .last_tab
+                destination: .last_tab,
+                color: .selected
             ),
             punctuationKey: englishPunctuationKey
         )
@@ -255,7 +256,8 @@ private enum DefaultQwertyCustards {
             to: &keys,
             secondKey: tabKey(
                 label: .text("123"),
-                destination: .qwerty_numbers
+                destination: .qwerty_numbers,
+                color: .selected
             ),
             punctuationKey: englishPunctuationKey
         )
@@ -428,11 +430,12 @@ private enum DefaultQwertyCustards {
 
     private static func tabKey(
         label: CustardKeyLabelStyle,
-        destination: TabData.SystemTab
+        destination: TabData.SystemTab,
+        color: CustardKeyDesign.ColorType = .special
     ) -> CustardInterfaceKey {
         .custom(
             .init(
-                design: .init(label: label, color: .special),
+                design: .init(label: label, color: color),
                 press_actions: [.moveTab(.system(destination))],
                 longpress_actions: .init(start: [.toggleTabBar]),
                 variations: [],

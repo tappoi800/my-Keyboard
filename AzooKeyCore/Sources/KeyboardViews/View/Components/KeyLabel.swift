@@ -65,6 +65,11 @@ public struct DirectionalKeyLabel: View {
     }
 }
 
+extension Color {
+    /// 選択中のキーの文字の色(Simeji の青に合わせた値)
+    static let keySelectedBlue = Color(red: 72 / 255, green: 147 / 255, blue: 238 / 255)
+}
+
 @MainActor
 public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     private let labelType: KeyLabelType
@@ -148,20 +153,20 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                 .foregroundStyle(mainKeyColor)
 
         case let .selectable(primary, secondery):
-            let font = Design.fonts.keyLabelFont(text: primary + primary, width: width, fontSize: self.textSize, userDecidedSize: keyViewFontSize, theme: theme)
-            let subFont = Design.fonts.keyLabelFont(text: secondery + secondery, width: width, fontSize: .small, userDecidedSize: keyViewFontSize, theme: theme)
+            // 選んでいる方を青、もう一方を通常の色で、同じ大きさ・同じ太さで並べる
+            let font = Design.fonts.keyLabelFont(text: primary + secondery, width: width, fontSize: self.textSize, userDecidedSize: keyViewFontSize, theme: theme)
 
-            HStack(alignment: .bottom) {
+            HStack(spacing: 0) {
                 Text(primary)
                     .font(font)
-                    .padding(.trailing, -5)
-                    .foregroundStyle(mainKeyColor)
+                    .foregroundStyle(Color.keySelectedBlue)
                 Text(secondery)
-                    .font(subFont.bold())
-                    .foregroundStyle(.gray)
-                    .padding(.leading, -5)
-                    .offset(y: -1)
-            }.allowsHitTesting(false)
+                    .font(font)
+                    .foregroundStyle(mainKeyColor)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .allowsHitTesting(false)
         }
     }
 
