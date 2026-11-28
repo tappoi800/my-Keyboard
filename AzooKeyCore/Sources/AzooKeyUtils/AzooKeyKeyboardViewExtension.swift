@@ -78,8 +78,9 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         EnablePasteButton.value
     }
 
+    /// 上部の豆のロゴ(タブバーを開くボタン)は表示しない。変換候補をその位置に常に表示する。
     public static var displayTabBarButton: Bool {
-        true
+        false
     }
 
     public static var hideResetButtonInOneHandedMode: Bool {
